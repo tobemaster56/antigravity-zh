@@ -1,30 +1,23 @@
 import { enableChinese } from './patch.mjs'
-import { execFileSync } from 'node:child_process'
+import { startApp, ownsPort } from './platform.mjs'
 import { readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-const app = '/Applications/Antigravity.app'
-const portFile = homedir() + '/Library/Application Support/Antigravity/DevToolsActivePort'
-const run = (cmd, ...args) => execFileSync(cmd, args, {encoding:'utf8', stdio:['ignore','pipe','ignore']}).trim()
-function pid() {
-  try { return run('pgrep', '-x', 'Antigravity') } catch { return '' }
-}
-async function findPage() {
-  for (let i = 0; i < 60; i++) {
+async function findPage(portFile) {
+  const deadline = Date.now() + 25000
+  while (Date.now() < deadline) {
     await sleep(350)
     try {
       const port = Number(readFileSync(portFile, 'utf8').split('\n')[0])
-      const listeners = run('/usr/sbin/lsof','-nP','-a','-p',pid(),'-iTCP:'+port,'-sTCP:LISTEN')
-      if (!listeners.includes('127.0.0.1:'+port+' ')) continue
+      if (!ownsPort(port)) continue
       const host = '127.0.0.1:'+port
-      const pages = await (await fetch('http://'+host+'/json/list')).json()
+      const pages = await (await fetch('http://'+host+'/json/list', {signal: AbortSignal.timeout(2000), redirect:'error'})).json()
       const page = pages.find(t => t.type === 'page' && /^http:\/\/127\.0\.0\.1:\d+\/(?:[?#]|$)/.test(t.url)
         && t.webSocketDebuggerUrl.startsWith('ws://'+host+'/devtools/page/'))
       if (page) return page
     } catch { /* Electron is still starting. */ }
   }
-  throw Error('未找到可调试的主窗口，请用 ⌘Q 退出 Antigravity 后重新运行。')
+  throw Error('未找到可调试的主窗口，请完全退出 Antigravity 后重新运行。')
 }
 
 async function inject(page) {
@@ -88,6 +81,16 @@ async function inject(page) {
   }
 }
 
-if (!pid()) run('open','-a',app,'--args','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0')
-await inject(await findPage())
-console.log('当前 Antigravity 主窗口已启用简体中文。')
+const args = process.argv.slice(2)
+if (args.length) {
+  console.log('用法: antigravity-zh [--help]\n启动 Antigravity App 并启用内置简体中文。请先保存工作并完全退出原应用。')
+  if (args.length !== 1 || !['--help', '-h'].includes(args[0])) process.exitCode = 1
+} else {
+  try {
+    await inject(await findPage(startApp()))
+    console.log('当前 Antigravity 主窗口已启用简体中文。')
+  } catch (error) {
+    console.error(error.message || '连接失败，请完全退出 Antigravity 后重试。')
+    process.exitCode = 1
+  }
+}
