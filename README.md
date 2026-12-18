@@ -65,6 +65,6 @@ node --test
 node launch.mjs
 ```
 
-在 macOS 上安装 Bun 1.3.5 后执行 `./build.sh`，生成三个独立命令与校验文件，输出目录为 `dist/`。在 Windows 上构建本机版本可执行 `bun build --compile --target=bun-windows-x64-baseline launch.mjs --outfile antigravity-zh.exe`。
+在 macOS 上安装 Bun 1.3.5 后执行 `./build.sh`，生成三个独立命令与校验文件，输出目录为 `dist/`。在 Windows 上构建本机版本可执行 `bun build --compile launch.mjs --outfile antigravity-zh.exe`。
 
 CDP 注入思路参考 [Antigravity-Hans](https://github.com/yuexps/Antigravity-Hans)。本项目独立开发，与 Google 无隶属关系。启动器源码采用 [MIT 许可](LICENSE)。

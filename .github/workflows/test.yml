@@ -16,7 +16,7 @@ jobs:
       - run: node --test
       - if: runner.os == 'Windows'
         run: |
-          bun build --compile --target=bun-windows-x64-baseline launch.mjs --outfile antigravity-zh.exe
+          bun build --compile launch.mjs --outfile antigravity-zh.exe
           .\antigravity-zh.exe --help
       - if: runner.os == 'macOS'
         run: |
