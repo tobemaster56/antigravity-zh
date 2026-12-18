@@ -1,51 +1,38 @@
 # antigravity-zh
 
-一条命令启动 Antigravity App 并启用内置简体中文。支持 macOS 和 Windows x64，下载独立可执行文件即可使用，无需 Node.js、Bun 或额外语言包。
+一条命令启动 Antigravity App 并启用内置简体中文。无需安装 Node.js、Bun 或额外语言包。仅适用于独立桌面客户端，不适用于 Antigravity IDE。
 
-本工具仅适用于独立桌面客户端 Antigravity App，不适用于 Antigravity IDE。已在 macOS（Antigravity App 2.41.3）和 Windows x64（Antigravity App 2.42.0）上实测，均可启用简体中文界面。
+[macOS](#macos) · [Windows x64](#windows-x64)
 
 > **启动前先保存工作，完全退出原应用。** 命令会刷新主窗口。调试端口仅监听本机回环地址，但其他本机进程可能通过它读取或控制页面。命令退出后端口仍会开放，直到完全退出 Antigravity。请仅在可信设备上使用。
 
-## macOS 使用 Homebrew 安装
+## macOS
 
-先确认原版应用位于 `/Applications/Antigravity.app`。首次安装时 Homebrew 会自动添加 [tobemaster56/tap](https://github.com/tobemaster56/homebrew-tap)，并根据 Mac 架构下载对应文件。
+已在 Antigravity App 2.41.3 上实测通过。请确认原版应用位于 `/Applications/Antigravity.app`，按 ⌘Q 完全退出后，任选以下一种方式启动。
+
+### 通过 Homebrew 安装（推荐）
+
+在终端运行以下命令。Homebrew 会自动添加 [tobemaster56/tap](https://github.com/tobemaster56/homebrew-tap)，并根据 Mac 芯片类型下载对应版本。
 
 ```sh
 brew install tobemaster56/tap/antigravity-zh
 antigravity-zh
 ```
 
-以后在终端运行 `antigravity-zh` 即可。用 `brew upgrade antigravity-zh` 更新，用 `brew uninstall antigravity-zh` 卸载。若以前手动安装过，运行 `which -a antigravity-zh` 检查是否优先命中了旧文件。
+以后在终端运行 `antigravity-zh` 即可。用 `brew upgrade antigravity-zh` 更新，用 `brew uninstall antigravity-zh` 卸载。若以前手动安装过，运行 `which -a antigravity-zh` 检查终端是否优先使用了旧文件。
 
-## Windows x64 使用 Scoop 安装
+### 手动下载与运行
 
-需要 [Scoop](https://scoop.sh/) 和 Git。先保存工作并从系统托盘完全退出 Antigravity，然后在普通 PowerShell 里运行以下命令。
+从 [GitHub Releases](https://github.com/tobemaster56/antigravity-zh/releases/latest) 下载适合你的 Mac 的文件。
 
-```powershell
-scoop bucket add antigravity-zh https://github.com/tobemaster56/antigravity-zh
-scoop install antigravity-zh/antigravity-zh
-antigravity-zh
-```
+| Mac 芯片 | 下载文件 |
+| --- | --- |
+| Apple Silicon | `antigravity-zh-macos-arm64` |
+| Intel | `antigravity-zh-macos-x64` |
 
-添加软件源和安装只需做一次。以后在任意目录输入 `antigravity-zh` 即可。Scoop 会按[安装清单](bucket/antigravity-zh.json)校验下载文件的 SHA-256。
+macOS 文件使用临时签名，未经公证。可用 `shasum -a 256 文件名` 与发布页的 `SHA256SUMS` 核对。
 
-- 更新时先运行 `scoop update`，再运行 `scoop update antigravity-zh`。
-- 卸载时运行 `scoop uninstall antigravity-zh`，需要移除软件源时再运行 `scoop bucket rm antigravity-zh`。
-- 如果曾手动下载过，使用 `Get-Command antigravity-zh -All` 确认当前命令来自 Scoop 的 shims 目录。
-
-## 手动下载与运行
-
-从 [GitHub Releases](https://github.com/tobemaster56/antigravity-zh/releases/latest) 下载对应文件，在下载目录打开终端。
-
-| 系统 | 下载文件 | 原版应用安装位置 |
-| --- | --- | --- |
-| Mac · Apple Silicon | `antigravity-zh-macos-arm64` | `/Applications/Antigravity.app` |
-| Mac · Intel | `antigravity-zh-macos-x64` | 同上 |
-| Windows · x64 | `antigravity-zh.exe` | `%LOCALAPPDATA%\Programs\Antigravity` 或 `%ProgramFiles%\Antigravity` |
-
-### macOS
-
-Apple Silicon 使用以下命令，Intel 请将文件名中的 `arm64` 换成 `x64`。
+在下载目录打开终端。Apple Silicon 使用以下命令，Intel 请将文件名中的 `arm64` 换成 `x64`。
 
 ```sh
 chmod +x antigravity-zh-macos-arm64
@@ -61,17 +48,39 @@ install -m 755 antigravity-zh-macos-arm64 "$HOME/.local/bin/antigravity-zh"
 
 若终端找不到命令，请确认 `~/.local/bin` 在 PATH 中。
 
-### Windows PowerShell
+## Windows x64
+
+已在 Antigravity App 2.42.0 上实测通过。请确认原版应用安装在 `%LOCALAPPDATA%\Programs\Antigravity` 或 `%ProgramFiles%\Antigravity`。启动器需要系统自带的 Windows PowerShell 和 `Get-NetTCPConnection`。
+
+关闭窗口后应用可能仍在系统托盘中。若提示没有可用调试端口，请保存工作，右键托盘图标退出 Antigravity，再运行命令。已有可调试实例时直接复用，不会强制结束进程。
+
+### 通过 Scoop 安装（推荐）
+
+需要 [Scoop](https://scoop.sh/) 和 Git。先保存工作并从系统托盘完全退出 Antigravity，然后在普通 PowerShell 里运行以下命令。
+
+```powershell
+scoop bucket add antigravity-zh https://github.com/tobemaster56/antigravity-zh
+scoop install antigravity-zh/antigravity-zh
+antigravity-zh
+```
+
+添加软件源和安装只需做一次。以后在任意目录输入 `antigravity-zh` 即可。Scoop 会按[安装清单](bucket/antigravity-zh.json)校验下载文件的 SHA-256。
+
+- 更新时先运行 `scoop update`，再运行 `scoop update antigravity-zh`。
+- 卸载时运行 `scoop uninstall antigravity-zh`，需要移除软件源时再运行 `scoop bucket rm antigravity-zh`。
+- 如果曾手动下载过，使用 `Get-Command antigravity-zh -All` 确认当前命令来自 Scoop 的 shims 目录。
+
+### 手动下载与运行
+
+从 [GitHub Releases](https://github.com/tobemaster56/antigravity-zh/releases/latest) 下载 `antigravity-zh.exe`。该文件未签名，可用 `Get-FileHash .\antigravity-zh.exe` 与发布页的 `SHA256SUMS` 核对。
+
+在下载目录打开 PowerShell，运行以下命令。
 
 ```powershell
 .\antigravity-zh.exe
 ```
 
-关闭窗口后应用可能仍在系统托盘中。若提示没有可用调试端口，请保存工作，右键托盘图标退出 Antigravity，再运行命令。已有可调试实例时直接复用，不会强制结束进程。
-
-如果希望在任意目录直接运行 `antigravity-zh`，将该文件移动到用户 PATH 中的目录。需要系统自带的 Windows PowerShell 和 Get-NetTCPConnection。
-
-发布页提供 SHA256SUMS，可通过 macOS 的 `shasum -a 256 文件名` 或 PowerShell 的 `Get-FileHash 文件名` 核对。macOS 文件使用临时签名，未公证。Windows 文件未签名。系统阻止运行时，可选择审阅后从源码运行。
+如果希望在任意目录直接运行 `antigravity-zh`，将该文件移动到用户 PATH 中的目录。
 
 ## 工作原理与限制
 
@@ -81,11 +90,11 @@ install -m 755 antigravity-zh-macos-arm64 "$HOME/.local/bin/antigravity-zh"
 - 刷新或另开窗口后可能恢复英文。保存工作后可再次执行命令。
 - 找不到主窗口时，请完全退出原应用，确认安装路径并重试。
 - 版本不匹配时会放行原脚本。反馈问题时请提供系统、应用版本及报错，避免提交调试地址、完整日志或会话内容。
-- 恢复默认语言只需完全退出后从原入口启动。卸载时删除下载或安装的命令文件即可。
+- 恢复默认语言只需完全退出后从原入口启动。手动安装的用户可直接删除命令文件。
 
 ## 源码运行与构建
 
-使用 Node.js 22.4+ 直接运行，无需安装第三方包。
+如果系统阻止运行下载的文件，可先审阅源码，再使用 Node.js 22.4+ 直接运行，无需安装第三方包。
 
 ```sh
 git clone https://github.com/tobemaster56/antigravity-zh.git
