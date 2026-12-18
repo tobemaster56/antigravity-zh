@@ -25,7 +25,13 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           scoop bucket add antigravity-zh https://github.com/tobemaster56/antigravity-zh
           scoop install antigravity-zh/antigravity-zh
-          antigravity-zh --help
+          if (!(antigravity-zh --help | Select-String -SimpleMatch '--debug')) { throw 'Missing --debug' }
+          $prefix = scoop prefix antigravity-zh
+          $PSNativeCommandUseErrorActionPreference = $false
+          antigravity-zh --debug
+          if ($LASTEXITCODE -ne 1) { throw 'Expected missing Antigravity App' }
+          $PSNativeCommandUseErrorActionPreference = $true
+          if (!(Select-String -Path "$prefix\antigravity-zh-debug.log" -SimpleMatch '[ERROR]' -Quiet)) { throw 'Missing debug log' }
           scoop update antigravity-zh
           scoop uninstall antigravity-zh
           if (Get-Command antigravity-zh -ErrorAction SilentlyContinue) { throw 'Command still installed' }
