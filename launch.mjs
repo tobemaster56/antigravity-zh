@@ -1,6 +1,5 @@
 import { enableChinese } from './patch.mjs'
-import { startApp, ownsPort } from './platform.mjs'
-import { readFileSync } from 'node:fs'
+import { startApp, debugPort } from './platform.mjs'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 async function findPage(portFile) {
@@ -8,8 +7,8 @@ async function findPage(portFile) {
   while (Date.now() < deadline) {
     await sleep(350)
     try {
-      const port = Number(readFileSync(portFile, 'utf8').split('\n')[0])
-      if (!ownsPort(port)) continue
+      const port = debugPort(portFile)
+      if (!port) continue
       const host = '127.0.0.1:'+port
       const pages = await (await fetch('http://'+host+'/json/list', {signal: AbortSignal.timeout(2000), redirect:'error'})).json()
       const page = pages.find(t => t.type === 'page' && /^http:\/\/127\.0\.0\.1:\d+\/(?:[?#]|$)/.test(t.url)

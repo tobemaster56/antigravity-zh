@@ -2,7 +2,7 @@
 
 一条命令启动 Antigravity App 并启用内置简体中文。支持 macOS 和 Windows x64（实验性），下载独立可执行文件即可使用，无需 Node.js、Bun 或额外语言包。
 
-适用于独立桌面客户端，Antigravity IDE 不适用。目前只在 macOS 上的 **Antigravity App 2.41.3** 验证过中文界面。Windows 尚未用真实客户端验证。
+适用于独立桌面客户端，Antigravity IDE 不适用。目前只在 macOS 上的 **Antigravity App 2.41.3** 验证过中文界面。已用 Windows x64 **2.42.0** 安装包中的完整前端脚本验证匹配和语法，尚未在 Windows 客户端验证中文界面。
 
 > **启动前先保存工作，完全退出原应用。** 命令会刷新主窗口。调试端口仅监听本机回环地址，但其他本机进程可能通过它读取或控制页面。命令退出后端口仍会开放，直到完全退出 Antigravity。请仅在可信设备上使用。
 
@@ -51,13 +51,15 @@ install -m 755 antigravity-zh-macos-arm64 "$HOME/.local/bin/antigravity-zh"
 .\antigravity-zh.exe
 ```
 
+关闭窗口后应用可能仍在系统托盘中。若提示没有可用调试端口，请保存工作，右键托盘图标退出 Antigravity，再运行命令。已有可调试实例时直接复用，不会强制结束进程。
+
 如果希望在任意目录直接运行 `antigravity-zh`，将该文件移动到用户 PATH 中的目录。需要系统自带的 Windows PowerShell 和 Get-NetTCPConnection。
 
 发布页提供 SHA256SUMS，可通过 macOS 的 `shasum -a 256 文件名` 或 PowerShell 的 `Get-FileHash 文件名` 核对。macOS 文件使用临时签名，未公证。Windows 文件未签名。系统阻止运行时，可选择审阅后从源码运行。
 
 ## 工作原理与限制
 
-[平台代码](platform.mjs) 在本机启动 Antigravity，读取 Electron 的 DevToolsActivePort 并核对监听进程。[命令入口](launch.mjs) 通过 CDP Fetch 暂停主窗口加载 main.js。[国际化补丁](patch.mjs) 仅在初始化调用恰好匹配一次时启用内置的 zh-CN 语言包。命令验证后断开连接，原应用文件及账号设置保持不变。
+[平台代码](platform.mjs) 在本机启动 Antigravity，读取 Electron 的 DevToolsActivePort 并核对监听进程。[命令入口](launch.mjs) 通过 CDP Fetch 暂停主窗口加载 main.js。[国际化补丁](patch.mjs) 按存储访问方式和语言配置识别初始化调用，只有唯一匹配时才启用内置的 zh-CN 语言包。保留 2.42 的存储服务，当前启动的语言参数优先于已保存的偏好，不改写偏好。命令验证后断开连接，原应用文件及账号设置保持不变。
 
 - 启动成功后，可在主窗口看到「新建对话」和「设置」。部分文案与系统菜单仍为英文。
 - 刷新或另开窗口后可能恢复英文。保存工作后可再次执行命令。

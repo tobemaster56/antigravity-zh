@@ -1,10 +1,16 @@
-// Only match the i18n initializer verified in Antigravity App 2.41.3.
-export const initializer = 'dRe({enabled:MQe(T,()=>Y.then(vb=>vb.storageService)),appConfigLocale:window.__APP_CONFIG__?.locale||void 0})'
+// Match the flag call and verify its storage accessor against the i18n options.
+const id = String.raw`[$A-Za-z_][$\w]*`
+const config = String.raw`,\s*appConfigLocale\s*:\s*window\.__APP_CONFIG__\?\.locale\s*\|\|\s*void\s+0\s*\}\s*\)`
+// 2.41 passes an inline accessor. 2.42 also calls the same getter for storageService.
+const inline = String.raw`\(\s*\)\s*=>\s*${id}\.then\(\s*(?<item>${id})\s*=>\s*\k<item>\.storageService\s*\)\s*\)\s*(?=${config})`
+const shared = String.raw`(?<getter>${id})\s*\)\s*(?=,\s*storageService\s*:\s*\k<getter>\(\s*\)\s*${config})`
+const initializer = new RegExp(
+  String.raw`\(\s*\{\s*enabled\s*:\s*${id}\(\s*${id}\s*,\s*(?:${inline}|${shared})`, 'g')
 
 export function enableChinese(source) {
-  const index = source.indexOf(initializer)
-  if (index < 0 || source.lastIndexOf(initializer) !== index) {
-    throw Error('版本不匹配，已保留原脚本')
-  }
-  return source.replace(initializer, 'dRe({enabled:true,locationSearch:"?locale=zh-CN"})')
+  const matches = [...source.matchAll(initializer)]
+  if (matches.length !== 1) throw Error('版本不匹配，已保留原脚本')
+  const [match] = matches
+  return source.slice(0, match.index) + '({enabled:true,locationSearch:"?locale=zh-CN"' +
+    source.slice(match.index + match[0].length)
 }
