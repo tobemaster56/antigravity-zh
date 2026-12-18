@@ -1,0 +1,31 @@
+name: Scoop install
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['bucket/**', '.github/workflows/scoop.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    steps:
+      - name: Install Scoop on the disposable runner
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1 -OutFile install.ps1
+          ./install.ps1 -RunAsAdmin
+          "$HOME\scoop\shims" >> $env:GITHUB_PATH
+      - name: Verify the public bucket and command
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          scoop bucket add antigravity-zh https://github.com/tobemaster56/antigravity-zh
+          scoop install antigravity-zh/antigravity-zh
+          antigravity-zh --help
+          scoop update antigravity-zh
+          scoop uninstall antigravity-zh
+          if (Get-Command antigravity-zh -ErrorAction SilentlyContinue) { throw 'Command still installed' }

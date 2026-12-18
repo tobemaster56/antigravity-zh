@@ -17,6 +17,22 @@ antigravity-zh
 
 以后在终端运行 `antigravity-zh` 即可。用 `brew upgrade antigravity-zh` 更新，用 `brew uninstall antigravity-zh` 卸载。若以前手动安装过，运行 `which -a antigravity-zh` 检查是否优先命中了旧文件。
 
+## Windows x64 使用 Scoop 安装
+
+需要 [Scoop](https://scoop.sh/) 和 Git。先保存工作并从系统托盘完全退出 Antigravity，然后在普通 PowerShell 里运行以下命令。
+
+```powershell
+scoop bucket add antigravity-zh https://github.com/tobemaster56/antigravity-zh
+scoop install antigravity-zh/antigravity-zh
+antigravity-zh
+```
+
+添加软件源和安装只需做一次。以后在任意目录输入 `antigravity-zh` 即可。Scoop 会按[安装清单](bucket/antigravity-zh.json)校验下载文件的 SHA-256。
+
+- 更新时先运行 `scoop update`，再运行 `scoop update antigravity-zh`。
+- 卸载时运行 `scoop uninstall antigravity-zh`，需要移除软件源时再运行 `scoop bucket rm antigravity-zh`。
+- 如果曾手动下载过，使用 `Get-Command antigravity-zh -All` 确认当前命令来自 Scoop 的 shims 目录。
+
 ## 手动下载与运行
 
 从 [GitHub Releases](https://github.com/tobemaster56/antigravity-zh/releases/latest) 下载对应文件，在下载目录打开终端。
