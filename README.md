@@ -6,7 +6,18 @@
 
 > **启动前先保存工作，完全退出原应用。** 命令会刷新主窗口。调试端口仅监听本机回环地址，但其他本机进程可能通过它读取或控制页面。命令退出后端口仍会开放，直到完全退出 Antigravity。请仅在可信设备上使用。
 
-## 下载与运行
+## macOS 使用 Homebrew 安装
+
+先确认原版应用位于 `/Applications/Antigravity.app`。首次安装时 Homebrew 会自动添加 [tobemaster56/tap](https://github.com/tobemaster56/homebrew-tap)，并根据 Mac 架构下载对应文件。
+
+```sh
+brew install tobemaster56/tap/antigravity-zh
+antigravity-zh
+```
+
+以后在终端运行 `antigravity-zh` 即可。用 `brew upgrade antigravity-zh` 更新，用 `brew uninstall antigravity-zh` 卸载。若以前手动安装过，运行 `which -a antigravity-zh` 检查是否优先命中了旧文件。
+
+## 手动下载与运行
 
 从 [GitHub Releases](https://github.com/tobemaster56/antigravity-zh/releases/latest) 下载对应文件，在下载目录打开终端。
 
