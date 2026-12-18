@@ -1,3 +1,4 @@
+import { LaunchError } from './diagnostics.mjs'
 // Match the flag call and verify its storage accessor against the i18n options.
 const id = String.raw`[$A-Za-z_][$\w]*`
 const config = String.raw`,\s*appConfigLocale\s*:\s*window\.__APP_CONFIG__\?\.locale\s*\|\|\s*void\s+0\s*\}\s*\)`
@@ -7,9 +8,10 @@ const shared = String.raw`(?<getter>${id})\s*\)\s*(?=,\s*storageService\s*:\s*\k
 const initializer = new RegExp(
   String.raw`\(\s*\{\s*enabled\s*:\s*${id}\(\s*${id}\s*,\s*(?:${inline}|${shared})`, 'g')
 
-export function enableChinese(source) {
+export function enableChinese(source, log) {
   const matches = [...source.matchAll(initializer)]
-  if (matches.length !== 1) throw Error('版本不匹配，已保留原脚本')
+  log?.(`i18n 初始化匹配数量 ${matches.length}`)
+  if (matches.length !== 1) throw new LaunchError('版本不匹配，已保留原脚本')
   const [match] = matches
   return source.slice(0, match.index) + '({enabled:true,locationSearch:"?locale=zh-CN"' +
     source.slice(match.index + match[0].length)

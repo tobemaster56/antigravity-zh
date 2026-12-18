@@ -1,3 +1,4 @@
+import { LaunchError } from './diagnostics.mjs'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -33,27 +34,48 @@ export function debugPort(portFile) {
 
 export function shouldLaunchWindows(running, hasPort) {
   if (running && !hasPort) {
-    throw Error('Antigravity 已在运行但没有可用调试端口。请保存工作，在系统托盘右键退出 Antigravity 后重试。')
+    throw new LaunchError('Antigravity 已在运行但没有可用调试端口。请保存工作，在系统托盘右键退出 Antigravity 后重试。')
   }
   return !running
 }
 
-export function startApp() {
+function logVersion(app, log) {
+  if (!log) return
+  let version
+  try {
+    version = windows
+      ? powershell(`(Get-Item -LiteralPath '${app.replaceAll("'", "''")}').VersionInfo.ProductVersion`)
+      : run('/usr/libexec/PlistBuddy', '-c', 'Print :CFBundleShortVersionString', app + '/Contents/Info.plist')
+  } catch { /* Version metadata is optional. */ }
+  log('Antigravity App ' + (/^\d+(?:\.\d+){1,3}$/.test(version) ? version : '版本未知'))
+}
+
+export function startApp(log) {
   if (windows) {
     const { apps, portFile } = windowsPaths(process.env)
     const app = apps.find(path => existsSync(path))
-    if (!app) throw Error('未找到 Antigravity.exe，请检查安装目录。')
+    if (!app) throw new LaunchError('未找到 Antigravity.exe，请检查安装目录。')
+    logVersion(app, log)
+    log?.('检查 Windows 后台进程')
     const running = powershell(
       'if (Get-Process -Name Antigravity -ErrorAction SilentlyContinue) { "running" }'
     ) === 'running'
+    log?.(running ? '发现运行中的实例，检查调试端口' : '启动 Antigravity.exe')
     if (!shouldLaunchWindows(running, running && debugPort(portFile))) return portFile
     const child = spawn(app, flags, { detached: true, stdio: 'ignore' })
-    child.unref()
-    return portFile
+    return new Promise((resolve, reject) => {
+      child.once('error', () => reject(new LaunchError('无法启动 Antigravity.exe，请检查执行权限。')))
+      child.once('spawn', () => {
+        child.unref()
+        resolve(portFile)
+      })
+    })
   }
-  if (process.platform !== 'darwin') throw Error('仅支持 macOS 和 Windows。')
+  if (process.platform !== 'darwin') throw new LaunchError('仅支持 macOS 和 Windows。')
   const app = '/Applications/Antigravity.app'
-  if (!existsSync(app)) throw Error('未找到 ' + app)
+  if (!existsSync(app)) throw new LaunchError('未找到 ' + app)
+  logVersion(app, log)
+  log?.('打开 Antigravity.app')
   run('/usr/bin/open', '-a', app, '--args', ...flags)
   return join(homedir(), 'Library/Application Support/Antigravity/DevToolsActivePort')
 }

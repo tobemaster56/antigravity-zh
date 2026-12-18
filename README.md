@@ -2,7 +2,7 @@
 
 **一条命令，启用 Antigravity App 自带的简体中文。** 启动器在界面初始化时打开国际化开关，由应用自己加载内置的 `zh-CN` 语言包并渲染界面。
 
-[macOS 安装与使用](#macos) · [Windows x64 安装与使用](#windows-x64)
+[macOS 安装与使用](#macos) · [Windows x64 安装与使用](#windows-x64) · [诊断日志](#诊断日志)
 
 ## 为什么用这种方式汉化
 
@@ -90,6 +90,28 @@ antigravity-zh
 ```
 
 如果希望在任意目录直接运行 `antigravity-zh`，将该文件移动到用户 PATH 中的目录。
+
+## 诊断日志
+
+从 v0.1.2 起，正常启动成功时不创建或更新日志。启动失败时，命令自动保存本次诊断步骤和错误，并在终端显示文件位置。每次写入都会覆盖同一目录中的上一份报告。
+
+使用 Homebrew 或 Scoop 安装的用户可在终端运行以下命令。它会实际启动或连接应用，逐步输出诊断信息，无论成功还是失败都会保存日志。
+
+```sh
+antigravity-zh --debug
+```
+
+手动下载的 Windows 用户可以在 PowerShell 运行 `.\antigravity-zh.exe --debug`，也可以从 [Releases](https://github.com/tobemaster56/antigravity-zh/releases/latest) 下载 `debug.bat`，放在 EXE 旁边双击运行。窗口会保留到按键退出。
+
+| 运行方式 | 日志位置 |
+| --- | --- |
+| macOS 或从源码运行 | `~/antigravity-zh-debug.log` |
+| Windows 独立 EXE | EXE 同目录的 `antigravity-zh-debug.log` |
+| Windows Scoop | 在 PowerShell 运行 `scoop prefix antigravity-zh`，在输出目录中找 `antigravity-zh-debug.log` |
+
+Windows 的 EXE 目录不可写时，会尝试保存到 `%USERPROFILE%\antigravity-zh-debug.log`。两个位置均无法写入时终端会提示。使用 `--help` 只显示用法。
+
+日志包含启动器、系统和可读取的客户端版本，以及已执行的端口检查、连接、脚本匹配和中文验证步骤。日志不记录页面正文、账号、令牌、调试地址或原始异常。反馈问题时请先检查文件内容，只分享相关步骤和错误。
 
 ## 工作原理与限制
 

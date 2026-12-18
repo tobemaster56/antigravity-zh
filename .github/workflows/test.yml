@@ -18,6 +18,16 @@ jobs:
         run: |
           bun build --compile launch.mjs --outfile antigravity-zh.exe
           .\antigravity-zh.exe --help
+          if ($LASTEXITCODE -ne 0) { throw 'Help failed' }
+          $report = '.\antigravity-zh-debug.log'
+          if (Test-Path $report) { throw 'Unexpected log for help' }
+          foreach ($options in @('', '--debug')) {
+            if ($options) { .\antigravity-zh.exe --debug } else { .\antigravity-zh.exe }
+            if ($LASTEXITCODE -ne 1) { throw 'Expected missing Antigravity App' }
+            if (!(Select-String -Path $report -SimpleMatch '[ERROR]' -Quiet)) { throw 'Missing failure log' }
+            Remove-Item $report
+          }
+          exit 0
       - if: runner.os == 'macOS'
         run: |
           bun build --compile launch.mjs --outfile antigravity-zh
