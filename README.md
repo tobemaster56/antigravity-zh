@@ -1,8 +1,8 @@
 # antigravity-zh
 
-一条命令启动 Antigravity App 并启用内置简体中文。支持 macOS 和 Windows x64（实验性），下载独立可执行文件即可使用，无需 Node.js、Bun 或额外语言包。
+一条命令启动 Antigravity App 并启用内置简体中文。支持 macOS 和 Windows x64，下载独立可执行文件即可使用，无需 Node.js、Bun 或额外语言包。
 
-适用于独立桌面客户端，Antigravity IDE 不适用。目前只在 macOS 上的 **Antigravity App 2.41.3** 验证过中文界面。已用 Windows x64 **2.42.0** 安装包中的完整前端脚本验证匹配和语法，尚未在 Windows 客户端验证中文界面。
+本工具仅适用于独立桌面客户端 Antigravity App，不适用于 Antigravity IDE。已在 macOS（Antigravity App 2.41.3）和 Windows x64（Antigravity App 2.42.0）上实测，均可启用简体中文界面。
 
 > **启动前先保存工作，完全退出原应用。** 命令会刷新主窗口。调试端口仅监听本机回环地址，但其他本机进程可能通过它读取或控制页面。命令退出后端口仍会开放，直到完全退出 Antigravity。请仅在可信设备上使用。
 
