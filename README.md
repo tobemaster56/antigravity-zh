@@ -39,7 +39,7 @@ antigravity-zh
 | Apple Silicon | `antigravity-zh-macos-arm64` |
 | Intel | `antigravity-zh-macos-x64` |
 
-macOS 文件使用临时签名，未经公证。可用 `shasum -a 256 文件名` 与发布页的 `SHA256SUMS` 核对。
+v0.1.3 的 macOS 发布文件使用 Developer ID 签名，已通过 Apple 公证。可用 `shasum -a 256 文件名` 与发布页的 `SHA256SUMS` 核对。
 
 在下载目录打开终端。Apple Silicon 使用以下命令，Intel 请将文件名中的 `arm64` 换成 `x64`。
 
