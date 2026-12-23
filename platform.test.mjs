@@ -55,5 +55,5 @@ test('Windows detects a tray process and reuses its verified port', {
   process.env.LOCALAPPDATA = process.env.APPDATA = root
   assert.throws(startApp, /系统托盘/)
   writeFileSync(portFile, port)
-  assert.equal(startApp(), portFile)
+  assert.equal(startApp().portFile, portFile)
 })

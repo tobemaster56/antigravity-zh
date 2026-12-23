@@ -32,7 +32,7 @@ export async function diagnose(debug, launch, dirs = logDirectories()) {
     lines.push(line)
     if (debug) console.error(line)
   }
-  log(`antigravity-zh 0.1.2 | ${process.platform} ${release()} ${process.arch}`)
+  log(`antigravity-zh 0.1.3 | ${process.platform} ${release()} ${process.arch}`)
   let code = 0
   try {
     await launch(log)

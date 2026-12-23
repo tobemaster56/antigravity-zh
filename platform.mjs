@@ -39,15 +39,15 @@ export function shouldLaunchWindows(running, hasPort) {
   return !running
 }
 
-function logVersion(app, log) {
-  if (!log) return
+function readVersion(app, log) {
   let version
   try {
     version = windows
       ? powershell(`(Get-Item -LiteralPath '${app.replaceAll("'", "''")}').VersionInfo.ProductVersion`)
       : run('/usr/libexec/PlistBuddy', '-c', 'Print :CFBundleShortVersionString', app + '/Contents/Info.plist')
   } catch { /* Version metadata is optional. */ }
-  log('Antigravity App ' + (/^\d+(?:\.\d+){1,3}$/.test(version) ? version : '版本未知'))
+  log?.('Antigravity App ' + (/^\d+(?:\.\d+){1,3}$/.test(version) ? version : '版本未知'))
+  return version
 }
 
 export function startApp(log) {
@@ -55,29 +55,30 @@ export function startApp(log) {
     const { apps, portFile } = windowsPaths(process.env)
     const app = apps.find(path => existsSync(path))
     if (!app) throw new LaunchError('未找到 Antigravity.exe，请检查安装目录。')
-    logVersion(app, log)
+    const version = readVersion(app, log)
     log?.('检查 Windows 后台进程')
     const running = powershell(
       'if (Get-Process -Name Antigravity -ErrorAction SilentlyContinue) { "running" }'
     ) === 'running'
     log?.(running ? '发现运行中的实例，检查调试端口' : '启动 Antigravity.exe')
-    if (!shouldLaunchWindows(running, running && debugPort(portFile))) return portFile
+    if (!shouldLaunchWindows(running, running && debugPort(portFile))) return {portFile, version}
     const child = spawn(app, flags, { detached: true, stdio: 'ignore' })
     return new Promise((resolve, reject) => {
       child.once('error', () => reject(new LaunchError('无法启动 Antigravity.exe，请检查执行权限。')))
       child.once('spawn', () => {
         child.unref()
-        resolve(portFile)
+        resolve({portFile, version})
       })
     })
   }
   if (process.platform !== 'darwin') throw new LaunchError('仅支持 macOS 和 Windows。')
   const app = '/Applications/Antigravity.app'
   if (!existsSync(app)) throw new LaunchError('未找到 ' + app)
-  logVersion(app, log)
+  const version = readVersion(app, log)
   log?.('打开 Antigravity.app')
   run('/usr/bin/open', '-a', app, '--args', ...flags)
-  return join(homedir(), 'Library/Application Support/Antigravity/DevToolsActivePort')
+  const portFile = join(homedir(), 'Library/Application Support/Antigravity/DevToolsActivePort')
+  return {portFile, version}
 }
 
 export function ownsPort(port) {

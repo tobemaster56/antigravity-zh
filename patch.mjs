@@ -1,4 +1,9 @@
 import { LaunchError } from './diagnostics.mjs'
+
+export function useLegacyPatch(version) {
+  return /^2\.(41|42)(?:\.\d+){0,2}$/.test(version)
+}
+
 // Match the flag call and verify its storage accessor against the i18n options.
 const id = String.raw`[$A-Za-z_][$\w]*`
 const config = String.raw`,\s*appConfigLocale\s*:\s*window\.__APP_CONFIG__\?\.locale\s*\|\|\s*void\s+0\s*\}\s*\)`

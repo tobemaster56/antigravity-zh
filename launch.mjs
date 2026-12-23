@@ -1,5 +1,6 @@
 import { LaunchError, diagnose } from './diagnostics.mjs'
-import { enableChinese } from './patch.mjs'
+import { enableChinese } from './runtime.mjs'
+import { useLegacyPatch, enableChinese as patchScript } from './patch.mjs'
 import { startApp, debugPort } from './platform.mjs'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -16,7 +17,7 @@ async function findPage(portFile, log) {
       verified = true
       const host = '127.0.0.1:'+port
       const pages = await (await fetch('http://'+host+'/json/list', {signal: AbortSignal.timeout(2000), redirect:'error'})).json()
-      const page = pages.find(t => t.type === 'page' && /^http:\/\/127\.0\.0\.1:\d+\/(?:[?#]|$)/.test(t.url)
+      const page = pages.find(t => t.type === 'page' && /^http:\/\/127\.0\.0\.1:\d+\/(?:c\/[^/?#]+)?(?:[?#]|$)/.test(t.url)
         && t.webSocketDebuggerUrl.startsWith('ws://'+host+'/devtools/page/'))
       if (page) return page
     } catch { /* Electron is still starting. */ }
@@ -25,7 +26,7 @@ async function findPage(portFile, log) {
   throw new LaunchError('未找到可调试的主窗口，请完全退出 Antigravity 后重新运行。')
 }
 
-async function inject(page, log) {
+async function switchLanguage(page, version, log) {
   log('已找到主窗口，连接 CDP')
   const ws = new WebSocket(page.webSocketDebuggerUrl)
   const pending = new Map()
@@ -36,9 +37,6 @@ async function inject(page, log) {
       ws.send(JSON.stringify({id,method,params}))
     })
   }
-  async function evaluate(expression) {
-    return (await call('Runtime.evaluate',{expression,returnByValue:true})).result.value
-  }
   let timer
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new LaunchError('验证超时，请检查窗口。')), 30000)
@@ -46,22 +44,34 @@ async function inject(page, log) {
   async function run() {
     await new Promise((resolve,reject) => { ws.onopen = resolve; ws.onerror = reject })
     log('CDP 已连接，检查界面语言')
+    function handleReply(msg) {
+      const job = pending.get(msg.id)
+      if (!job) return
+      pending.delete(msg.id)
+      if (msg.error) job.reject(new LaunchError(`CDP ${job.method} 调用失败`))
+      else job.resolve(msg.result)
+    }
+    if (!useLegacyPatch(version)) {
+      log('使用原生国际化接口')
+      ws.onmessage = event => handleReply(JSON.parse(event.data))
+      return enableChinese(call, log)
+    }
+    log('使用旧版脚本补丁')
+    async function evaluate(expression) {
+      return (await call('Runtime.evaluate',{expression,returnByValue:true})).result.value
+    }
     let patched = false, failure
     ws.onmessage = async event => {
       const msg = JSON.parse(event.data)
-      if (msg.id) {
-        const job = pending.get(msg.id)
-        pending.delete(msg.id)
-        if (msg.error) job.reject(new LaunchError(`CDP ${job.method} 调用失败`))
-        else job.resolve(msg.result)
-      } else if (msg.method === 'Fetch.requestPaused') {
+      if (msg.id) return handleReply(msg)
+      if (msg.method === 'Fetch.requestPaused') {
         const {requestId, responseStatusCode, responseHeaders} = msg.params
         try {
           log('已拦截 main.js，HTTP ' + (Number.isInteger(responseStatusCode) ? responseStatusCode : '未知'))
           if (responseStatusCode !== 200) throw new LaunchError('main.js 响应异常')
           const {body,base64Encoded} = await call('Fetch.getResponseBody',{requestId})
           const js = base64Encoded ? Buffer.from(body,'base64').toString() : body
-          const result = enableChinese(js, log)
+          const result = patchScript(js, log)
           await call('Fetch.fulfillRequest',{requestId,responseCode:200,
             responseHeaders:responseHeaders.filter(h=>!/^(content-length|content-encoding|transfer-encoding|etag|cache-control)$/i.test(h.name))
               .concat({name:'Cache-Control',value:'no-store'}),
@@ -107,7 +117,7 @@ if (args.length && !debug) {
 } else {
   process.exitCode = await diagnose(debug, async log => {
     log('查找 Antigravity App')
-    const portFile = await startApp(log)
-    await inject(await findPage(portFile, log), log)
+    const {portFile, version} = await startApp(log)
+    await switchLanguage(await findPage(portFile, log), version, log)
   })
 }

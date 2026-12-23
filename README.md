@@ -1,6 +1,6 @@
 # antigravity-zh
 
-**一条命令，启用 Antigravity App 自带的简体中文。** 启动器在界面初始化时打开国际化开关，由应用自己加载内置的 `zh-CN` 语言包并渲染界面。
+**一条命令，启用 Antigravity App 自带的简体中文。** 启动器根据应用版本选择切换方式，由应用自己加载内置的 `zh-CN` 语言包并渲染界面。
 
 [macOS 安装与使用](#macos) · [Windows x64 安装与使用](#windows-x64) · [诊断日志](#诊断日志)
 
@@ -13,11 +13,11 @@
 
 仅适用于独立桌面客户端 **Antigravity App**，不适用于 Antigravity IDE。界面翻译范围取决于当前版本的内置语言包，部分新文案和系统菜单仍会显示英文。
 
-> **启动前先保存工作，完全退出原应用。** 命令会刷新主窗口。调试端口仅监听本机回环地址，但其他本机进程可能通过它读取或控制页面。命令退出后端口仍会开放，直到完全退出 Antigravity。请仅在可信设备上使用。
+> **首次启动前请先保存工作，完全退出原应用。** 2.41.x 和 2.42.x 切换语言时会刷新主窗口。2.43.0 起无需刷新。调试端口仅监听本机回环地址，但其他本机进程可能通过它读取或控制页面。命令退出后端口仍会开放，直到完全退出 Antigravity。请仅在可信设备上使用。
 
 ## macOS
 
-已在 Antigravity App 2.41.3 上实测通过。请确认原版应用位于 `/Applications/Antigravity.app`，按 ⌘Q 完全退出后，任选以下一种方式启动。
+已在 Antigravity App 2.43.0 上验证原生切换接口。请确认原版应用位于 `/Applications/Antigravity.app`，按 ⌘Q 完全退出后，任选以下一种方式启动。
 
 ### 通过 Homebrew 安装（推荐）
 
@@ -59,7 +59,7 @@ install -m 755 antigravity-zh-macos-arm64 "$HOME/.local/bin/antigravity-zh"
 
 ## Windows x64
 
-已在 Antigravity App 2.42.0 上实测通过。请确认原版应用安装在 `%LOCALAPPDATA%\Programs\Antigravity` 或 `%ProgramFiles%\Antigravity`。启动器需要系统自带的 Windows PowerShell 和 `Get-NetTCPConnection`。
+原生切换方案尚未在 Windows 上实测。请确认原版应用安装在 `%LOCALAPPDATA%\Programs\Antigravity` 或 `%ProgramFiles%\Antigravity`。启动器需要系统自带的 Windows PowerShell 和 `Get-NetTCPConnection`。
 
 关闭窗口后应用可能仍在系统托盘中。若提示没有可用调试端口，请保存工作，右键托盘图标退出 Antigravity，再运行命令。已有可调试实例时直接复用，不会强制结束进程。
 
@@ -111,16 +111,19 @@ antigravity-zh --debug
 
 Windows 的 EXE 目录不可写时，会尝试保存到 `%USERPROFILE%\antigravity-zh-debug.log`。两个位置均无法写入时终端会提示。使用 `--help` 只显示用法。
 
-日志包含启动器、系统和可读取的客户端版本，以及已执行的端口检查、连接、脚本匹配和中文验证步骤。日志不记录页面正文、账号、令牌、调试地址或原始异常。反馈问题时请先检查文件内容，只分享相关步骤和错误。
+日志包含启动器、系统和可读取的客户端版本，以及已执行的端口检查、连接、语言切换和中文验证步骤。日志不记录页面正文、账号、令牌、调试地址或原始异常。反馈问题时请先检查文件内容，只分享相关步骤和错误。
 
 ## 工作原理与限制
 
-[平台代码](platform.mjs) 在本机启动 Antigravity，读取 Electron 的 DevToolsActivePort 并核对监听进程。[命令入口](launch.mjs) 通过 CDP Fetch 暂停主窗口加载 main.js。[国际化补丁](patch.mjs) 按存储访问方式和语言配置识别初始化调用，只有唯一匹配时才启用内置的 zh-CN 语言包。保留 2.42 的存储服务，当前启动的语言参数优先于已保存的偏好，不改写偏好。命令验证后断开连接，原应用文件及账号设置保持不变。
+[平台代码](platform.mjs) 在本机启动 Antigravity，读取 Electron 的 DevToolsActivePort 并核对监听进程。[命令入口](launch.mjs) 连接主窗口后按版本选择切换方式。
+
+- **2.41.x 和 2.42.x** 使用[旧版补丁](patch.mjs)，刷新主窗口并在内存中替换 `main.js` 响应里的国际化初始化参数。仅在唯一匹配时替换，不修改磁盘文件。
+- **2.43.0 及以后或无法识别的版本** 使用原生接口，失败时不会回退到旧版补丁。[语言切换模块](runtime.mjs) 通过 CDP 检查 `chrome.i18n.getUILanguage` 的闭包，定位国际化实例。需要时调用 `setEnabled(true)`，再通过 `setLocale` 的内部函数以 `persist: false` 切换到简体中文。启动器验证语言状态后断开，不拦截或改写 `main.js`，不刷新窗口，也不修改账号的实验开关。
 
 - 启动成功后，可在主窗口看到「新建对话」和「设置」。
 - 刷新或另开窗口后可能恢复英文。保存工作后可再次执行命令。
 - 找不到主窗口时，请完全退出原应用，确认安装路径并重试。
-- 应用更新后，如果国际化初始化代码的结构发生变化，启动器可能需要适配。匹配失败时会放行原脚本。反馈问题时请提供系统、应用版本及报错，避免提交调试地址、完整日志或会话内容。
+- 应用更新后，如果内部接口或闭包结构发生变化，启动器可能需要适配。无法唯一识别接口时会停止切换。反馈问题时请提供系统、应用版本及报错，避免提交调试地址、完整日志或会话内容。
 - 恢复默认语言只需完全退出后从原入口启动。手动安装的用户可直接删除命令文件。
 
 ## 源码运行与构建
