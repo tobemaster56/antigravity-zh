@@ -1,12 +1,12 @@
 {
-    "version": "0.1.2",
+    "version": "0.1.3",
     "description": "Launch Antigravity App with its built-in Simplified Chinese interface.",
     "homepage": "https://github.com/tobemaster56/antigravity-zh",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/tobemaster56/antigravity-zh/releases/download/v0.1.2/antigravity-zh.exe",
-            "hash": "a38a64fb6f49bfa08fef09f6c6f7f92beb1300dd2d738122cf53c93f69fe1b41"
+            "url": "https://github.com/tobemaster56/antigravity-zh/releases/download/v0.1.3/antigravity-zh.exe",
+            "hash": "5286c5481a5553b8423a476e02043104f8ad5c6500fdbbe20b46fb536a012390"
         }
     },
     "bin": "antigravity-zh.exe",
